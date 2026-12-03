@@ -4,133 +4,183 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lume2D Engine</title>
-
+<title>Lume2D Editor</title>
 <style>
+* { box-sizing: border-box; }
+
 body {
   margin: 0;
+  padding: 12px;
   background: #15151f;
   color: white;
   font-family: Arial;
   text-align: center;
 }
 
-canvas {
-  width: 95%;
+header { background: #252538; padding: 12px; }
+
+#map {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
   max-width: 600px;
-  background: #285b42;
-  border: 3px solid #72e6a0;
-  image-rendering: pixelated;
+  margin: 18px auto;
+  border: 2px solid #7777ff;
+  touch-action: manipulation;
 }
 
-.controls {
+.tile {
+  aspect-ratio: 1;
+  border: 1px solid #ffffff22;
+  background: #358c52;
   display: grid;
-  grid-template-columns: repeat(3, 65px);
-  gap: 8px;
+  place-items: center;
+  font-size: clamp(12px, 4vw, 22px);
+}
+
+.grass { background: #358c52; }
+.water { background: #287bc4; }
+.earth { background: #95623b; }
+.stone { background: #858585; }
+
+.palette {
+  display: flex;
   justify-content: center;
-  margin: 20px;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px;
 }
 
 button {
-  height: 60px;
-  font-size: 25px;
-  color: white;
-  background: #343454;
+  padding: 12px;
   border: 2px solid #7777ff;
-  border-radius: 12px;
-  touch-action: none;
+  border-radius: 9px;
+  background: #292943;
+  color: white;
+  font-size: 14px;
 }
 
-button:active {
-  background: #6262b5;
+.selected {
+  outline: 3px solid #72e6a0;
 }
+
+#status { color: #72e6a0; }
 </style>
 </head>
-
 <body>
-<h1>Motor Lume2D</h1>
-<p>Minha primeira engine 2D!</p>
 
-<canvas id="game" width="600" height="350"></canvas>
+<header>
+<h1>🎮 Lume2D Editor</h1>
+<p>Editor de mapas e personagens</p>
+</header>
 
-<div class="controls">
-  <span></span>
-  <button data-dir="up">▲</button>
-  <span></span>
-  <button data-dir="left">◀</button>
-  <button data-dir="down">▼</button>
-  <button data-dir="right">▶</button>
+<h3>Escolha uma ferramenta</h3>
+
+<div class="palette">
+<button data-tool="grass" class="selected">🌱 Grama</button>
+<button data-tool="water">🌊 Água</button>
+<button data-tool="earth">🟫 Terra</button>
+<button data-tool="stone">🪨 Pedra</button>
+<button data-tool="player">🧑 Personagem</button>
+<button data-tool="erase">❌ Apagar</button>
 </div>
 
-<p>Use os botões para movimentar o personagem.</p>
+<h3>Mapa 12 × 12</h3>
+<div id="map"></div>
 
-<script type="module">
-import { Lume2D } from "./src/lume2d.js";
-import { Player } from "./src/player.js";
+<div class="palette">
+<button id="clear">Limpar mapa</button>
+<button id="export">Exportar JSON</button>
+</div>
 
-const canvas = document.getElementById("game");
-const game = new Lume2D(canvas);
-const player = new Player(276, 140);
+<p id="status">Editor pronto!</p>
 
-const input = {
-  up: false,
-  down: false,
-  left: false,
-  right: false
+<script>
+const map = document.getElementById("map");
+const status = document.getElementById("status");
+
+let tool = "grass";
+let player = null;
+let tiles = Array(144).fill("grass");
+
+function render() {
+  map.innerHTML = "";
+
+  tiles.forEach((tile, index) => {
+    const cell = document.createElement("div");
+    cell.className = "tile " + tile;
+
+    if (player === index) {
+      cell.textContent = "🧑";
+    }
+
+    cell.addEventListener("click", () => {
+      if (tool === "player") {
+        player = index;
+        status.textContent = "Personagem colocado!";
+      } else if (tool === "erase") {
+        if (player === index) player = null;
+        else tiles[index] = "grass";
+        status.textContent = "Elemento apagado!";
+      } else {
+        tiles[index] = tool;
+        status.textContent = "Bloco colocado!";
+      }
+
+      render();
+    });
+
+    map.appendChild(cell);
+  });
+}
+
+document.querySelectorAll("[data-tool]").forEach(button => {
+  button.addEventListener("click", () => {
+    tool = button.dataset.tool;
+
+    document.querySelectorAll("[data-tool]")
+      .forEach(b => b.classList.remove("selected"));
+
+    button.classList.add("selected");
+    status.textContent = "Ferramenta: " + tool;
+  });
+});
+
+document.getElementById("clear").onclick = () => {
+  tiles = Array(144).fill("grass");
+  player = null;
+  render();
+  status.textContent = "Mapa limpo!";
 };
 
-document.querySelectorAll("[data-dir]").forEach(button => {
-  const direction = button.dataset.dir;
-
-  button.addEventListener("pointerdown", event => {
-    event.preventDefault();
-    input[direction] = true;
-    button.setPointerCapture(event.pointerId);
-  });
-
-  const release = () => {
-    input[direction] = false;
+document.getElementById("export").onclick = () => {
+  const data = {
+    name: "Projeto Lume2D",
+    width: 12,
+    height: 12,
+    tiles: tiles,
+    player: player === null ? null : {
+      x: player % 12,
+      y: Math.floor(player / 12)
+    }
   };
 
-  button.addEventListener("pointerup", release);
-  button.addEventListener("pointercancel", release);
-  button.addEventListener("lostpointercapture", release);
-});
+  const file = new Blob(
+    [JSON.stringify(data, null, 2)],
+    { type: "application/json" }
+  );
 
-const keys = {
-  ArrowUp: "up",
-  ArrowDown: "down",
-  ArrowLeft: "left",
-  ArrowRight: "right",
-  w: "up",
-  s: "down",
-  a: "left",
-  d: "right"
+  const url = URL.createObjectURL(file);
+  const link = document.createElement("a");
+
+  link.href = url;
+  link.download = "projeto-lume2d.json";
+  link.click();
+
+  URL.revokeObjectURL(url);
+  status.textContent = "Projeto exportado!";
 };
 
-window.addEventListener("keydown", event => {
-  if (keys[event.key]) {
-    input[keys[event.key]] = true;
-    event.preventDefault();
-  }
-});
-
-window.addEventListener("keyup", event => {
-  if (keys[event.key]) {
-    input[keys[event.key]] = false;
-  }
-});
-
-game.start((delta, engine) => {
-  engine.clear("#285b42");
-
-  player.update(delta, input, canvas);
-  player.draw(engine.ctx);
-
-  engine.ctx.fillStyle = "white";
-  engine.ctx.font = "18px Arial";
-  engine.ctx.fillText("Lume2D - Teste de movimento", 15, 25);
-});
+render();
 </script>
 </body>
 </html>
