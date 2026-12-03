@@ -2,58 +2,135 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Motor Lume2D</title>
-  <style>
-    body {
-      background: #15151f;
-      color: white;
-      font-family: Arial, sans-serif;
-      text-align: center;
-      padding: 20px;
-    }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lume2D Engine</title>
 
-    canvas {
-      width: 100%;
-      max-width: 600px;
-      background: #252538;
-      border: 2px solid #7777ff;
-      border-radius: 8px;
-    }
-  </style>
+<style>
+body {
+  margin: 0;
+  background: #15151f;
+  color: white;
+  font-family: Arial;
+  text-align: center;
+}
+
+canvas {
+  width: 95%;
+  max-width: 600px;
+  background: #285b42;
+  border: 3px solid #72e6a0;
+  image-rendering: pixelated;
+}
+
+.controls {
+  display: grid;
+  grid-template-columns: repeat(3, 65px);
+  gap: 8px;
+  justify-content: center;
+  margin: 20px;
+}
+
+button {
+  height: 60px;
+  font-size: 25px;
+  color: white;
+  background: #343454;
+  border: 2px solid #7777ff;
+  border-radius: 12px;
+  touch-action: none;
+}
+
+button:active {
+  background: #6262b5;
+}
+</style>
 </head>
+
 <body>
-  <h1>Motor Lume2D</h1>
-  <p>Minha primeira demonstração 2D!</p>
+<h1>Motor Lume2D</h1>
+<p>Minha primeira engine 2D!</p>
 
-  <canvas id="game" width="600" height="350"></canvas>
+<canvas id="game" width="600" height="350"></canvas>
 
-  <script type="module">
-    import { Lume2D } from "./src/lume2d.js";
+<div class="controls">
+  <span></span>
+  <button data-dir="up">▲</button>
+  <span></span>
+  <button data-dir="left">◀</button>
+  <button data-dir="down">▼</button>
+  <button data-dir="right">▶</button>
+</div>
 
-    const canvas = document.getElementById("game");
-    const game = new Lume2D(canvas);
+<p>Use os botões para movimentar o personagem.</p>
 
-    let x = 0;
-    let direction = 1;
+<script type="module">
+import { Lume2D } from "./src/lume2d.js";
+import { Player } from "./src/player.js";
 
-    game.start((delta, engine) => {
-      engine.clear("#252538");
+const canvas = document.getElementById("game");
+const game = new Lume2D(canvas);
+const player = new Player(276, 140);
 
-      x += 120 * delta * direction;
+const input = {
+  up: false,
+  down: false,
+  left: false,
+  right: false
+};
 
-      if (x > 540 || x < 0) {
-        direction *= -1;
-      }
+document.querySelectorAll("[data-dir]").forEach(button => {
+  const direction = button.dataset.dir;
 
-      engine.ctx.fillStyle = "#72e6a0";
-      engine.ctx.fillRect(x, 150, 60, 60);
+  button.addEventListener("pointerdown", event => {
+    event.preventDefault();
+    input[direction] = true;
+    button.setPointerCapture(event.pointerId);
+  });
 
-      engine.ctx.fillStyle = "white";
-      engine.ctx.font = "20px Arial";
-      engine.ctx.fillText("Lume2D funcionando!", 170, 50);
-    });
-  </script>
+  const release = () => {
+    input[direction] = false;
+  };
+
+  button.addEventListener("pointerup", release);
+  button.addEventListener("pointercancel", release);
+  button.addEventListener("lostpointercapture", release);
+});
+
+const keys = {
+  ArrowUp: "up",
+  ArrowDown: "down",
+  ArrowLeft: "left",
+  ArrowRight: "right",
+  w: "up",
+  s: "down",
+  a: "left",
+  d: "right"
+};
+
+window.addEventListener("keydown", event => {
+  if (keys[event.key]) {
+    input[keys[event.key]] = true;
+    event.preventDefault();
+  }
+});
+
+window.addEventListener("keyup", event => {
+  if (keys[event.key]) {
+    input[keys[event.key]] = false;
+  }
+});
+
+game.start((delta, engine) => {
+  engine.clear("#285b42");
+
+  player.update(delta, input, canvas);
+  player.draw(engine.ctx);
+
+  engine.ctx.fillStyle = "white";
+  engine.ctx.font = "18px Arial";
+  engine.ctx.fillText("Lume2D - Teste de movimento", 15, 25);
+});
+</script>
 </body>
 </html>
