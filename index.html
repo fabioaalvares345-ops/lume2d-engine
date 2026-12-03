@@ -1,0 +1,59 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Motor Lume2D</title>
+  <style>
+    body {
+      background: #15151f;
+      color: white;
+      font-family: Arial, sans-serif;
+      text-align: center;
+      padding: 20px;
+    }
+
+    canvas {
+      width: 100%;
+      max-width: 600px;
+      background: #252538;
+      border: 2px solid #7777ff;
+      border-radius: 8px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Motor Lume2D</h1>
+  <p>Minha primeira demonstração 2D!</p>
+
+  <canvas id="game" width="600" height="350"></canvas>
+
+  <script type="module">
+    import { Lume2D } from "./src/lume2d.js";
+
+    const canvas = document.getElementById("game");
+    const game = new Lume2D(canvas);
+
+    let x = 0;
+    let direction = 1;
+
+    game.start((delta, engine) => {
+      engine.clear("#252538");
+
+      x += 120 * delta * direction;
+
+      if (x > 540 || x < 0) {
+        direction *= -1;
+      }
+
+      engine.ctx.fillStyle = "#72e6a0";
+      engine.ctx.fillRect(x, 150, 60, 60);
+
+      engine.ctx.fillStyle = "white";
+      engine.ctx.font = "20px Arial";
+      engine.ctx.fillText("Lume2D funcionando!", 170, 50);
+    });
+  </script>
+</body>
+</html>
