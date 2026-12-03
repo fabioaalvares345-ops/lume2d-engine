@@ -1,0 +1,180 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lume2D Editor</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: #15151f;
+  color: white;
+  font-family: Arial, sans-serif;
+  text-align: center;
+}
+
+header {
+  padding: 15px;
+  background: #252538;
+}
+
+main { padding: 12px; }
+
+#map {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  width: 100%;
+  max-width: 600px;
+  margin: 15px auto;
+  border: 2px solid #7777ff;
+  touch-action: none;
+}
+
+.tile {
+  aspect-ratio: 1;
+  border: 1px solid #ffffff22;
+  background: #285b42;
+}
+
+.palette {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 15px;
+}
+
+button {
+  padding: 12px;
+  border: 2px solid #7777ff;
+  border-radius: 9px;
+  background: #292943;
+  color: white;
+  font-size: 15px;
+}
+
+.selected {
+  outline: 3px solid white;
+}
+
+.grass { background: #358c52; }
+.water { background: #287bc4; }
+.earth { background: #95623b; }
+.stone { background: #858585; }
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>🎮 Lume2D Editor</h1>
+  <p>Editor visual de mapas 2D</p>
+</header>
+
+<main>
+  <h3>Paleta de blocos</h3>
+
+  <div class="palette">
+    <button data-tile="grass" class="selected">🌱 Grama</button>
+    <button data-tile="water">🌊 Água</button>
+    <button data-tile="earth">🟫 Terra</button>
+    <button data-tile="stone">🪨 Pedra</button>
+  </div>
+
+  <h3>Mapa do jogo</h3>
+
+  <div id="map"></div>
+
+  <button id="clear">Limpar mapa</button>
+  <button id="export">Exportar mapa</button>
+
+  <p id="status">Editor pronto!</p>
+</main>
+
+<script>
+const map = document.getElementById("map");
+const status = document.getElementById("status");
+
+const colors = {
+  grass: "#358c52",
+  water: "#287bc4",
+  earth: "#95623b",
+  stone: "#858585"
+};
+
+let selected = "grass";
+let tiles = Array(144).fill("grass");
+
+function render() {
+  map.innerHTML = "";
+
+  tiles.forEach((tile, index) => {
+    const cell = document.createElement("div");
+    cell.className = "tile " + tile;
+    cell.dataset.index = index;
+
+    cell.addEventListener("pointerdown", paint);
+    cell.addEventListener("pointerenter", event => {
+      if (event.buttons === 1) paint(event);
+    });
+
+    map.appendChild(cell);
+  });
+}
+
+function paint(event) {
+  const index = Number(event.currentTarget.dataset.index);
+  tiles[index] = selected;
+  event.currentTarget.className = "tile " + selected;
+}
+
+document.querySelectorAll("[data-tile]").forEach(button => {
+  button.addEventListener("click", () => {
+    selected = button.dataset.tile;
+
+    document.querySelectorAll("[data-tile]")
+      .forEach(item => item.classList.remove("selected"));
+
+    button.classList.add("selected");
+    status.textContent = "Bloco selecionado: " + selected;
+  });
+});
+
+document.getElementById("clear").onclick = () => {
+  tiles = Array(144).fill("grass");
+  render();
+  status.textContent = "Mapa limpo!";
+};
+
+document.getElementById("export").onclick = () => {
+  const data = JSON.stringify({
+    name: "Meu mapa Lume2D",
+    width: 12,
+    height: 12,
+    tiles
+  }, null, 2);
+
+  const file = new Blob([data], {
+    type: "application/json"
+  });
+
+  const url = URL.createObjectURL(file);
+  const link = document.createElement("a");
+
+  link.href = url;
+  link.download = "mapa-lume2d.json";
+  link.click();
+
+  URL.revokeObjectURL(url);
+  status.textContent = "Mapa exportado!";
+};
+
+render();
+</script>
+
+</body>
+</html>
