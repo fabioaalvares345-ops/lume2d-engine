@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Motor Lume2D - Jogo</title>
+<title>Motor Lume2D</title>
 
 <style>
 body {
@@ -22,7 +22,6 @@ canvas {
   max-width: 640px;
   border: 4px solid white;
   image-rendering: pixelated;
-  background: #75a94e;
 }
 
 .controls {
@@ -50,7 +49,7 @@ button {
 <body>
 
 <h2>Motor Lume2D</h2>
-<p>Explore seu mapa!</p>
+<p>Explore seu mundo!</p>
 
 <canvas id="game" width="640" height="360"></canvas>
 
@@ -67,6 +66,7 @@ button {
 import { Player } from "./src/player.js";
 import { TileMap } from "./src/map.js";
 import { Collision } from "./src/collision.js";
+import { Camera } from "./src/camera.js";
 
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
@@ -80,6 +80,7 @@ const input = {
 
 const player = new Player(276, 145);
 const collision = new Collision(["water", "stone"]);
+const camera = new Camera(canvas.width, canvas.height);
 
 let map = null;
 
@@ -88,7 +89,7 @@ async function loadMap() {
     const response = await fetch("./map.json");
 
     if (!response.ok) {
-      throw new Error("Não foi possível carregar map.json");
+      throw new Error("Mapa não encontrado");
     }
 
     const data = await response.json();
@@ -100,8 +101,6 @@ async function loadMap() {
       player.x = position.x;
       player.y = position.y;
     }
-
-    console.log("Mapa carregado!");
   } catch (error) {
     console.error("Erro ao carregar mapa:", error);
   }
@@ -126,9 +125,7 @@ window.addEventListener("keydown", e => {
 });
 
 window.addEventListener("keyup", e => {
-  if (keys[e.key]) {
-    input[keys[e.key]] = false;
-  }
+  if (keys[e.key]) input[keys[e.key]] = false;
 });
 
 window.addEventListener("blur", () => {
@@ -153,28 +150,33 @@ document.querySelectorAll("[data-dir]").forEach(button => {
   button.addEventListener("lostpointercapture", release);
 });
 
-function drawBackground() {
-  ctx.fillStyle = "#75a94e";
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-}
-
-let lastTime = 0;
-
 function gameLoop(time) {
   const delta = Math.min((time - lastTime) / 1000, 0.05);
   lastTime = time;
 
-  drawBackground();
+  ctx.fillStyle = "#17251d";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
 
   if (map) {
-    map.draw(ctx, canvas);
-  }
+    camera.follow(player, map, delta);
 
-  player.update(delta, input, canvas, map, collision);
-  player.draw(ctx);
+    camera.begin(ctx);
+    map.draw(ctx, {
+      width: map.width * map.tileSize,
+      height: map.height * map.tileSize
+    });
+    player.update(delta, input, canvas, map, collision);
+    player.draw(ctx);
+    camera.end(ctx);
+  } else {
+    player.update(delta, input, canvas);
+    player.draw(ctx);
+  }
 
   requestAnimationFrame(gameLoop);
 }
+
+let lastTime = 0;
 
 loadMap();
 requestAnimationFrame(gameLoop);
